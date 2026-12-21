@@ -5,9 +5,19 @@
       "name": "Nuvio Compare",
       "bundleIdentifier": "app.nuvio.localcompare",
       "developerName": "Unofficial Nuvio Compare",
-      "iconURL": "https://github.com/ImNickA/Nuvio-Compare/releases/download/build-172/app-icon-1024.png",
+      "iconURL": "https://github.com/ImNickA/Nuvio-Compare/releases/download/build-174/app-icon-1024.png",
       "localizedDescription": "Compare English audio streams and use AirPlay. Local profiles only.",
       "versions": [
+        {
+          "version": "1.1.0-beta.12",
+          "buildVersion": "174",
+          "date": "2026-12-21T13:13:57Z",
+          "minOSVersion": "16.1",
+          "size": 100242876,
+          "downloadURL": "https://github.com/ImNickA/Nuvio-Compare/releases/download/build-174/Nuvio-Compare-174.ipa",
+          "sha256": "8e62ffcf77213b902a8a69ceb4c7b1eaaff6f75848507d87bc0979b368186137",
+          "localizedDescription": "Adds AirPlay to the player controls. Checks up to three backups in parallel after a startup error. Allows more time for slow responses and explains failed checks."
+        },
         {
           "version": "1.1.0-beta.10",
           "buildVersion": "172",
@@ -47,6 +57,6 @@
       }
     }
   ],
-  "iconURL": "https://github.com/ImNickA/Nuvio-Compare/releases/download/build-172/app-icon-1024.png",
+  "iconURL": "https://github.com/ImNickA/Nuvio-Compare/releases/download/build-174/app-icon-1024.png",
   "news": []
 }
