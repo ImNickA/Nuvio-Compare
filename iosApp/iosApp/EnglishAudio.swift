@@ -15,10 +15,10 @@ enum EnglishAudio {
         }.first
     }
 
-    static func check(_ url: URL) async -> Bool {
+    static func check(_ url: URL, timeoutSeconds: UInt64 = 5) async -> Bool {
         let asset = AVURLAsset(url: url)
         let timeout = Task {
-            try await Task.sleep(nanoseconds: 5_000_000_000)
+            try await Task.sleep(nanoseconds: timeoutSeconds * 1_000_000_000)
             asset.cancelLoading()
         }
         defer { timeout.cancel() }

@@ -47,14 +47,14 @@ final class StreamProbe: NSObject, URLSessionDataDelegate, @unchecked Sendable {
         return result
     }
 
-    static func measure(_ url: URL, configuration: URLSessionConfiguration = .ephemeral, useRange: Bool = true) async -> ProbeResult {
+    static func measure(_ url: URL, configuration: URLSessionConfiguration = .ephemeral, useRange: Bool = true, backup: Bool = false) async -> ProbeResult {
         guard url.scheme == "https", url.user == nil, url.password == nil else {
             return .failed("Unsupported URL")
         }
         let probe = StreamProbe()
         let config = configuration
-        config.timeoutIntervalForResource = 5
-        config.timeoutIntervalForRequest = 3
+        config.timeoutIntervalForResource = backup ? 14 : 5
+        config.timeoutIntervalForRequest = backup ? 10 : 3
         config.urlCache = nil
         config.httpCookieStorage = nil
         config.urlCredentialStorage = nil

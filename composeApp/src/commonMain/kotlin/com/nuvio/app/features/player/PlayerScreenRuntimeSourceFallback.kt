@@ -126,23 +126,22 @@ internal fun PlayerScreenRuntime.tryFallbackToNextSourceAfterError(message: Stri
         removeFailedStreamFromCache()
         errorMessage = null
         sourceFallbackJob = scope.launch {
-            val started = kotlin.time.TimeSource.Monotonic.markNow()
-            var checked = 0
-            for ((index, next) in remaining.withIndex()) {
-                val url = next.playableDirectUrl ?: continue
-                if (activeSourceUrl != failed || initialLoadCompleted) return@launch
-                if (url !in verifiedBackups && started.elapsedNow().inWholeSeconds >= 25) break
-                checked++
-                NuvioToastController.show("Checking backup ${index + 1} of ${remaining.size} · ${next.addonName}")
-                if (url !in verifiedBackups && !com.nuvio.app.features.streams.ComparedLinks.verify(url)) continue
-                if (activeSourceUrl != failed || initialLoadCompleted) return@launch
-                comparedLinks = remaining.drop(index)
+            val urls = remaining.mapNotNull { it.playableDirectUrl }.distinct()
+            NuvioToastController.show("Checking up to ${minOf(3, urls.size)} backups at once")
+            val race = raceBackups(urls, verifiedBackups, com.nuvio.app.features.streams.ComparedLinks.verify)
+            if (activeSourceUrl != failed || initialLoadCompleted) return@launch
+            val winner = race.winner
+            if (winner != null) {
+                val next = remaining.first { it.playableDirectUrl == winner }
+                comparedLinks = listOf(next) + remaining.filter {
+                    it.playableDirectUrl != winner && it.playableDirectUrl !in race.failures.keys
+                }
                 shouldPlay = true
-                playReplacementSource(next, url, video)
-                return@launch
-            }
-            if (activeSourceUrl == failed && !initialLoadCompleted) {
-                errorMessage = "No playable English backup found. Checked $checked of ${remaining.size} backups."
+                playReplacementSource(next, winner, video)
+            } else {
+                val counts = race.failures.values.groupingBy { it }.eachCount()
+                    .entries.joinToString(" · ") { "${it.key} (${it.value})" }
+                errorMessage = "No playable English backup found. Checked ${race.failures.size} of ${urls.size}. $counts"
                 controlsVisible = true
             }
         }

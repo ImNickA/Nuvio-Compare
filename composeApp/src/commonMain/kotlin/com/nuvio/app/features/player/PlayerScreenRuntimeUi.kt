@@ -730,7 +730,25 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
                 refreshTracks()
                 showAudioModal = true
             },
-            onCastClick = if (playbackSnapshot.castAvailable || playbackSnapshot.castDeviceName != null) {
+            onCastClick = if (isIos) {
+                {
+                    val url = activeSourceUrl
+                    if (!url.startsWith("https://", ignoreCase = true) || activeSourceHeaders.isNotEmpty() ||
+                        !activeSourceAudioUrl.isNullOrBlank()) {
+                        com.nuvio.app.core.ui.NuvioToastController.show("For this source use Control Centre → Screen Mirroring")
+                    } else {
+                        val start = if (isLiveTvPlayback) 0L else playbackSnapshot.positionMs
+                        shouldPlay = false
+                        playerController?.pause()
+                        scope.launch {
+                            val position = presentAirPlay(url, start)
+                            if (activeSourceUrl == url && position != null && !isLiveTvPlayback) {
+                                playerController?.seekTo(position)
+                            }
+                        }
+                    }
+                }
+            } else if (playbackSnapshot.castAvailable || playbackSnapshot.castDeviceName != null) {
                 { playerController?.showCastDialog() }
             } else null,
             isCasting = playbackSnapshot.castDeviceName != null,

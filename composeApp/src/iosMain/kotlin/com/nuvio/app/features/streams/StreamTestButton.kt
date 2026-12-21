@@ -52,17 +52,18 @@ internal actual fun StreamTestButton(result: SmartStreamsResult, onPlay: (Stream
     }, Modifier.fillMaxWidth())
 }
 
-private suspend fun verifyBackup(url: String): Boolean {
+private suspend fun verifyBackup(url: String): String {
     val center = NSNotificationCenter.defaultCenter
     val event = NSUUID().UUIDString
-    val answer = kotlinx.coroutines.CompletableDeferred<Boolean>()
+    val answer = kotlinx.coroutines.CompletableDeferred<String>()
     val observer = center.addObserverForName(event, null, null) { note ->
-        answer.complete((note?.`object` as? String) == "yes")
+        answer.complete((note?.`object` as? String) ?: "Check failed")
     }
     return try {
         center.postNotificationName("NuvioVerifyBackup", url, mapOf<Any?, Any?>("event" to event))
-        kotlinx.coroutines.withTimeoutOrNull(11000L) { answer.await() } == true
+        answer.await()
     } finally {
         center.removeObserver(observer)
+        if (!answer.isCompleted) center.postNotificationName("NuvioCancelBackup", event)
     }
 }

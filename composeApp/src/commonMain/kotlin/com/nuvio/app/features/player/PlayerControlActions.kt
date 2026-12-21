@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Cast
+import androidx.compose.material.icons.rounded.Airplay
 import androidx.compose.material.icons.rounded.CastConnected
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.HighQuality
@@ -135,8 +136,8 @@ internal fun PlayerToolbar(
             }
             onCastClick?.let {
                 PlayerAction(
-                    description = stringResource(Res.string.player_cast),
-                    icon = if (isCasting) Icons.Rounded.CastConnected else Icons.Rounded.Cast,
+                    description = if (com.nuvio.app.isIos) "AirPlay" else stringResource(Res.string.player_cast),
+                    icon = if (com.nuvio.app.isIos) Icons.Rounded.Airplay else if (isCasting) Icons.Rounded.CastConnected else Icons.Rounded.Cast,
                     onClick = it,
                 )
             }

@@ -15,7 +15,7 @@ internal object ComparedLinks {
         created = kotlin.time.TimeSource.Monotonic.markNow()
     }
 
-    var verify: suspend (String) -> Boolean = { false }
+    var verify: suspend (String) -> String = { "Check unavailable" }
     private var tested = emptySet<String>()
 
     fun includeAlternatives(selected: StreamItem, streams: List<StreamItem>) {

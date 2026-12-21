@@ -10,6 +10,10 @@ https://raw.githubusercontent.com/ImNickA/Nuvio-Compare/main/store.json
 
 ## Playback
 
+From build 174, tap AirPlay in the viewer toolbar for direct HTTPS streams that work in Apple’s player. Tap the device picker, then select your TV. Done returns to Nuvio paused and requests a seek to the last reported position for on-demand video. For incompatible formats or sources requiring special headers, try Screen Mirroring in Control Centre.
+
+If playback fails to start in Nuvio, up to three eligible backups are sampled concurrently. The first with confirmed English audio goes to the player. A sample cannot guarantee sustained playback. Sample checks contact each host and can use additional data.
+
 Choose **Test streams · AirPlay** to compare a sample of direct HTTPS links. The iPad checks for English audio tracks and measures short transfers. Select **Play in Nuvio** for playback with tested alternatives, or **AirPlay** for Apple-compatible media. From build 171, manual picks and Play Best can also try other direct HTTPS links on startup failure. The app checks English audio before switching. The queue is limited to 12 links and checks new candidates for about 25 seconds per failure. Audio checks can miss files with missing language tags. The app contacts the selected providers and their video hosts to test links.
 
 ## Source

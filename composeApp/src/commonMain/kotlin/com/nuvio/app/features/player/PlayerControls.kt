@@ -41,6 +41,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Cast
+import androidx.compose.material.icons.rounded.Airplay
 import androidx.compose.material.icons.rounded.CastConnected
 import androidx.compose.material.icons.rounded.PictureInPictureAlt
 import androidx.compose.material.icons.rounded.Lock
@@ -724,8 +725,8 @@ private fun PlayerHeader(
                                 LegacyTopButton.CAST -> {
                                     if (onCastClick != null) {
                                         PlayerHeaderIconButton(
-                                            icon = if (isCasting) Icons.Rounded.CastConnected else Icons.Rounded.Cast,
-                                            contentDescription = stringResource(Res.string.player_cast),
+                                            icon = if (com.nuvio.app.isIos) Icons.Rounded.Airplay else if (isCasting) Icons.Rounded.CastConnected else Icons.Rounded.Cast,
+                                            contentDescription = if (com.nuvio.app.isIos) "AirPlay" else stringResource(Res.string.player_cast),
                                             buttonSize = metrics.headerIconSize + 16.dp,
                                             iconSize = metrics.headerIconSize,
                                             onClick = onCastClick,
