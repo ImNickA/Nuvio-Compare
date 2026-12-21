@@ -1,0 +1,50 @@
+package com.nuvio.app.features.streams
+
+import androidx.compose.runtime.Composable
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import platform.Foundation.NSNotificationCenter
+import platform.Foundation.NSUUID
+
+@Composable
+internal actual fun StreamTestButton(result: SmartStreamsResult, onPlay: (StreamItem) -> Unit) {
+    val candidates = remember(result) {
+        val streams = result.sortedStreams ?: result.listState.filteredGroups.flatMap { it.streams }
+        val eligible = streams.filter {
+            it.url?.startsWith("https://", ignoreCase = true) == true &&
+                it.infoHash == null && it.clientResolve == null && it.serverTarget == null &&
+                it.behaviorHints.clearKeys == null && it.behaviorHints.proxyHeaders?.request.isNullOrEmpty()
+        }.distinctBy { it.url }
+        // Sample one per provider before filling open slots in Smart Streams order.
+        (eligible.distinctBy { it.addonId } + eligible).distinctBy { it.url }.take(8)
+    }
+    if (candidates.isEmpty()) return
+    val event = remember { NSUUID().UUIDString }
+    val selected = remember { mutableListOf<StreamItem>() }
+    val play = rememberUpdatedState(onPlay)
+    val center = NSNotificationCenter.defaultCenter
+    DisposableEffect(event) {
+        val observer = center.addObserverForName(event, null, null) { note ->
+            val links = (note?.`object` as? String).orEmpty().split(",")
+                .mapNotNull { it.toIntOrNull()?.let(selected::getOrNull) }
+                .distinctBy { it.url }
+            selected.clear()
+            ComparedLinks.prepare(links)
+            links.firstOrNull()?.let { play.value(it) }
+        }
+        onDispose { center.removeObserver(observer) }
+    }
+    SecondaryButton("Test streams · AirPlay", {
+        selected.clear()
+        selected.addAll(candidates)
+        val rows = candidates.map { stream ->
+            listOf(stream.url.orEmpty(), stream.addonName,
+                (stream.name ?: stream.title).orEmpty().take(80))
+        }
+        center.postNotificationName("NuvioCompareSources", rows, mapOf<Any?, Any?>("event" to event))
+    }, Modifier.fillMaxWidth())
+}
