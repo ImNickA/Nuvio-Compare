@@ -117,21 +117,34 @@ internal fun PlayerScreenRuntime.tryNextUsenetReleaseAfterError(message: String?
  */
 internal fun PlayerScreenRuntime.tryFallbackToNextSourceAfterError(message: String?): Boolean {
     if (sourceFallbackJob?.isActive == true) return true
-    if (!initialLoadCompleted && !message.isNullOrBlank() && activeVideoId != null) {
-        if (isIos && (message.contains("Source unavailable") || message.contains("Video format unavailable"))) {
-            removeFailedStreamFromCache()
-        }
-        val remaining = comparedLinks
-        if (remaining.size > 1 && remaining.first().url == activeSourceUrl) {
-            val next = remaining[1]
-            val url = next.playableDirectUrl
-            if (url != null) {
-                comparedLinks = remaining.drop(1)
-                errorMessage = null
-                playReplacementSource(next, url, activeVideoId ?: return false)
-                return true
+    if (isIos && !initialLoadCompleted && !message.isNullOrBlank() &&
+        comparedLinks.size > 1 && comparedLinks.first().url == activeSourceUrl
+    ) {
+        val failed = activeSourceUrl
+        val video = activeVideoId ?: parentMetaId
+        val remaining = comparedLinks.drop(1)
+        removeFailedStreamFromCache()
+        errorMessage = null
+        sourceFallbackJob = scope.launch {
+            val started = kotlin.time.TimeSource.Monotonic.markNow()
+            for ((index, next) in remaining.withIndex()) {
+                val url = next.playableDirectUrl ?: continue
+                if (activeSourceUrl != failed || initialLoadCompleted) return@launch
+                if (url !in verifiedBackups && started.elapsedNow().inWholeSeconds >= 25) break
+                NuvioToastController.show("Checking backup ${index + 1} of ${remaining.size} · ${next.addonName}")
+                if (url !in verifiedBackups && !com.nuvio.app.features.streams.ComparedLinks.verify(url)) continue
+                if (activeSourceUrl != failed || initialLoadCompleted) return@launch
+                comparedLinks = remaining.drop(index)
+                shouldPlay = true
+                playReplacementSource(next, url, video)
+                return@launch
+            }
+            if (activeSourceUrl == failed && !initialLoadCompleted) {
+                errorMessage = "No playable English backup found. Try refreshing All or changing filters."
+                controlsVisible = true
             }
         }
+        return true
     }
     val settings = playerSettingsUiState
     if (!settings.streamAutoPlayFallbackActive) return false

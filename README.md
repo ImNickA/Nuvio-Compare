@@ -10,7 +10,7 @@ https://raw.githubusercontent.com/ImNickA/Nuvio-Compare/main/store.json
 
 ## Playback
 
-Choose **Test streams · AirPlay** to compare a sample of direct HTTPS links. The iPad checks for English audio tracks and measures short transfers. Select **Play in Nuvio** for playback with tested alternatives, or **AirPlay** for Apple-compatible media. Audio checks can miss files with missing language tags. The app contacts the selected providers and their video hosts to test links.
+Choose **Test streams · AirPlay** to compare a sample of direct HTTPS links. The iPad checks for English audio tracks and measures short transfers. Select **Play in Nuvio** for playback with tested alternatives, or **AirPlay** for Apple-compatible media. From build 171, manual picks and Play Best can also try other direct HTTPS links on startup failure. The app checks English audio before switching. The queue is limited to 12 links and checks new candidates for about 25 seconds per failure. Audio checks can miss files with missing language tags. The app contacts the selected providers and their video hosts to test links.
 
 ## Source
 

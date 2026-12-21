@@ -33,6 +33,16 @@ struct StreamComparisonPresenter: ViewModifier {
         content.onReceive(NotificationCenter.default.publisher(for: Notification.Name("NuvioCompareSources"))) {
             comparison = Comparison($0)
         }
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("NuvioVerifyBackup"))) { note in
+            guard let event = note.userInfo?["event"] as? String,
+                  let raw = note.object as? String, let url = URL(string: raw) else { return }
+            Task { @MainActor in
+                let result = await StreamProbe.measure(url)
+                var verified = result.englishInSample
+                if !verified && result.seconds.isFinite { verified = await EnglishAudio.check(url) }
+                NotificationCenter.default.post(name: Notification.Name(event), object: verified ? "yes" : "no")
+            }
+        }
         .sheet(item: $comparison, onDismiss: {
             if let (event, index) = choice {
                 choice = nil
@@ -87,8 +97,10 @@ private struct ComparisonList: View {
                             HStack(spacing: 20) {
                                 Button("Play in Nuvio") { running = false
                                     select([source.id] + ordered.map(\.id).filter { $0 != source.id }) }
-                                Button { running = false; video = source } label: {
-                                    Label("AirPlay", systemImage: "airplayvideo")
+                                if results[source.id]?.englishInSample != true {
+                                    Button { running = false; video = source } label: {
+                                        Label("AirPlay", systemImage: "airplayvideo")
+                                    }
                                 }
                             }.buttonStyle(.bordered)
                         }.padding(.vertical, 4)
@@ -117,7 +129,9 @@ private struct ComparisonList: View {
                 guard !Task.isCancelled else { return }
                 let result = await StreamProbe.measure(source.url)
                 guard !Task.isCancelled else { return }
-                if result.seconds.isFinite, await EnglishAudio.check(source.url) {
+                var verified = result.englishInSample
+                if !verified && result.seconds.isFinite { verified = await EnglishAudio.check(source.url) }
+                if verified {
                     guard !Task.isCancelled else { return }
                     english.insert(source.id)
                 }

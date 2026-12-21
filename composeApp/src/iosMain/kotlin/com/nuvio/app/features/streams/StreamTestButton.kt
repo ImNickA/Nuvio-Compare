@@ -12,6 +12,9 @@ import platform.Foundation.NSUUID
 
 @Composable
 internal actual fun StreamTestButton(result: SmartStreamsResult, onPlay: (StreamItem) -> Unit) {
+    androidx.compose.runtime.SideEffect {
+        ComparedLinks.verify = ::verifyBackup
+    }
     val candidates = remember(result) {
         val streams = result.sortedStreams ?: result.listState.filteredGroups.flatMap { it.streams }
         val eligible = streams.filter {
@@ -47,4 +50,19 @@ internal actual fun StreamTestButton(result: SmartStreamsResult, onPlay: (Stream
         }
         center.postNotificationName("NuvioCompareSources", rows, mapOf<Any?, Any?>("event" to event))
     }, Modifier.fillMaxWidth())
+}
+
+private suspend fun verifyBackup(url: String): Boolean {
+    val center = NSNotificationCenter.defaultCenter
+    val event = NSUUID().UUIDString
+    val answer = kotlinx.coroutines.CompletableDeferred<Boolean>()
+    val observer = center.addObserverForName(event, null, null) { note ->
+        answer.complete((note?.`object` as? String) == "yes")
+    }
+    return try {
+        center.postNotificationName("NuvioVerifyBackup", url, mapOf<Any?, Any?>("event" to event))
+        kotlinx.coroutines.withTimeoutOrNull(11000L) { answer.await() } == true
+    } finally {
+        center.removeObserver(observer)
+    }
 }

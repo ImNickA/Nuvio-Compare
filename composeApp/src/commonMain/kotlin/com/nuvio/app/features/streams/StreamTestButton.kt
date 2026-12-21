@@ -15,6 +15,23 @@ internal object ComparedLinks {
         created = kotlin.time.TimeSource.Monotonic.markNow()
     }
 
+    var verify: suspend (String) -> Boolean = { false }
+    private var tested = emptySet<String>()
+
+    fun includeAlternatives(selected: StreamItem, streams: List<StreamItem>) {
+        val verified = take(selected.url)
+        tested = verified.mapNotNull { it.url }.toSet()
+        val eligible = streams.filter {
+            it.url?.startsWith("https://") == true && it.infoHash == null &&
+                it.serverTarget == null && it.clientResolve == null && it.behaviorHints.clearKeys == null &&
+                it.behaviorHints.proxyHeaders?.request.isNullOrEmpty() && it.url != selected.url
+        }
+        val diverse = eligible.distinctBy { it.addonId }.sortedBy { it.addonId == selected.addonId }
+        prepare((listOf(selected) + verified + diverse + eligible).distinctBy { it.url }.take(12))
+    }
+
+    fun verifiedUrls(): Set<String> = tested
+
     fun take(url: String?): List<StreamItem> {
         val links = pending
         pending = emptyList()

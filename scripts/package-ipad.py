@@ -5,7 +5,7 @@ import sys
 from zipfile import ZipFile
 
 source = Path(sys.argv[1])
-destination = source.with_name("Nuvio-Compare-170.ipa")
+destination = source.with_name("Nuvio-Compare-171.ipa")
 identifier = "app.nuvio.localcompare"
 if source.resolve() == destination.resolve():
     raise ValueError("Expected the original unsigned IPA")
@@ -17,7 +17,7 @@ with ZipFile(source) as original, ZipFile(destination.with_suffix(".partial"), "
         if path.name == "Info.plist" and path.parent.suffix in {".app", ".appex"}:
             info = plistlib.loads(data)
             widget = path.parent.suffix == ".appex"
-            info["CFBundleVersion"] = "170"
+            info["CFBundleVersion"] = "171"
             info["CFBundleIdentifier"] = identifier + (".DownloadsWidgetExtension" if widget else "")
             info["CFBundleDisplayName"] = "Compare Downloads" if widget else "Nuvio Compare"
             seen.add(info["CFBundleIdentifier"])

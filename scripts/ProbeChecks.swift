@@ -14,6 +14,14 @@ final class Fixture: URLProtocol, @unchecked Sendable {
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         if path == "retry" || (path == "transient" && range == nil) {
             client?.urlProtocol(self, didLoad: Data([0x1a, 0x45, 0xdf, 0xa3]) + Data(repeating: 1, count: 80000))
+        } else if path == "json" {
+            client?.urlProtocol(self, didLoad: Data("{}".utf8))
+        } else if path == "avi" {
+            client?.urlProtocol(self, didLoad: Data("RIFF0000AVI ".utf8) + Data(repeating: 0, count: 80000))
+        } else if path == "m2ts" {
+            var data = Data(repeating: 0, count: 80000)
+            for i in stride(from: 4, to: data.count, by: 192) { data[i] = 0x47 }
+            client?.urlProtocol(self, didLoad: data)
         } else if path == "invalid" {
             client?.urlProtocol(self, didLoad: Data(repeating: 0, count: 524288))
         } else if path == "video" {
@@ -27,14 +35,16 @@ final class Fixture: URLProtocol, @unchecked Sendable {
 
 @main struct Checks {
     static func main() async {
-        for path in ["video","bad","hls","html","invalid","retry"] {
+        for path in ["video","bad","hls","html","json","avi","m2ts","invalid","retry"] {
             let config = URLSessionConfiguration.ephemeral
             config.protocolClasses = [Fixture.self]
             let result = await StreamProbe.measure(URL(string:"https://example.invalid/" + path)!, configuration: config, useRange: path != "retry")
             print(path, result.label)
             switch path {
             case "retry": precondition(result.mediaURL?.lastPathComponent == "retry")
-            case "video": precondition(result.rate > 0 && result.cost.isFinite)
+            case "json": precondition(result.label == "Server returned a data message")
+            case "html": precondition(result.label == "Web page returned")
+            case "video", "avi", "m2ts": precondition(result.rate > 0 && result.cost.isFinite)
             case "bad": precondition(result.label == "HTTP 403")
             case "hls": precondition(result.rate == 0 && result.label == "HLS playlist only")
             default: precondition(result.cost.isInfinite)
