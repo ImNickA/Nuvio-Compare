@@ -127,10 +127,12 @@ internal fun PlayerScreenRuntime.tryFallbackToNextSourceAfterError(message: Stri
         errorMessage = null
         sourceFallbackJob = scope.launch {
             val started = kotlin.time.TimeSource.Monotonic.markNow()
+            var checked = 0
             for ((index, next) in remaining.withIndex()) {
                 val url = next.playableDirectUrl ?: continue
                 if (activeSourceUrl != failed || initialLoadCompleted) return@launch
                 if (url !in verifiedBackups && started.elapsedNow().inWholeSeconds >= 25) break
+                checked++
                 NuvioToastController.show("Checking backup ${index + 1} of ${remaining.size} · ${next.addonName}")
                 if (url !in verifiedBackups && !com.nuvio.app.features.streams.ComparedLinks.verify(url)) continue
                 if (activeSourceUrl != failed || initialLoadCompleted) return@launch
@@ -140,7 +142,7 @@ internal fun PlayerScreenRuntime.tryFallbackToNextSourceAfterError(message: Stri
                 return@launch
             }
             if (activeSourceUrl == failed && !initialLoadCompleted) {
-                errorMessage = "No playable English backup found. Try refreshing All or changing filters."
+                errorMessage = "No playable English backup found. Checked $checked of ${remaining.size} backups."
                 controlsVisible = true
             }
         }

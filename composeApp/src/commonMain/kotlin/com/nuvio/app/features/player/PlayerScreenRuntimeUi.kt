@@ -403,6 +403,10 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
                     },
                     onError = { message ->
                         if (!active.value || playbackKey != activePlaybackKey) return@PlatformPlayerSurface
+                        // Refreshing credentials can replace the URL and orphan the backup queue.
+                        if (isIos && !message.isNullOrBlank() && !initialLoadCompleted &&
+                            comparedLinks.size > 1 && comparedLinks.first().url == activeSourceUrl &&
+                            tryFallbackToNextSourceAfterError(message)) return@PlatformPlayerSurface
                         if (message != null && tryRefreshExpiredLinkAfterError(message)) {
                             return@PlatformPlayerSurface
                         }
@@ -417,7 +421,14 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
                         if (message != null && maybeFailoverPlaybackEngine(resolvedAutoEngine)) {
                             return@PlatformPlayerSurface
                         }
-                        errorMessage = message
+                        errorMessage = if (isIos && message != null && !initialLoadCompleted) {
+                            val reason = when {
+                                comparedLinks.isEmpty() -> "No backup list received."
+                                comparedLinks.first().url != activeSourceUrl -> "Source changed after selection."
+                                else -> "No more eligible backups."
+                            }
+                            "$message\n$reason"
+                        } else message
                         if (message != null) {
                             scrubbingPositionMs = null
                             controlsVisible = !playerControlsLocked
