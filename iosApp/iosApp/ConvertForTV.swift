@@ -2,6 +2,32 @@ import AVFoundation
 import Foundation
 
 enum FrameCheck {
+    // Muted, offscreen player. Check actual decoded pixels, including for live HLS.
+    @MainActor static func live(_ url: URL) async -> Bool {
+        let item = AVPlayerItem(url: url)
+        item.preferredForwardBufferDuration = 1
+        let output = AVPlayerItemVideoOutput(pixelBufferAttributes: nil)
+        item.add(output)
+        let player = AVPlayer(playerItem: item)
+        player.isMuted = true
+        player.allowsExternalPlayback = false
+        player.automaticallyWaitsToMinimizeStalling = false
+        defer {
+            player.pause()
+            item.remove(output)
+            player.replaceCurrentItem(with: nil)
+        }
+        player.playImmediately(atRate: 1)
+        for _ in 0..<100 {
+            guard !Task.isCancelled, item.status != .failed else { return false }
+            if item.status == .readyToPlay && output.hasNewPixelBuffer(forItemTime: item.currentTime()) {
+                return true
+            }
+            do { try await Task.sleep(nanoseconds: 100_000_000) } catch { return false }
+        }
+        return false
+    }
+
     static func local(_ data: Data) -> Bool {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: file) }

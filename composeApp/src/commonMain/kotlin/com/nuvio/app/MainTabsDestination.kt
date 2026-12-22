@@ -284,7 +284,7 @@ internal fun mainFloatingNavigationItems(
                 selected = highlightedTab == AppScreenTab.LiveTv,
                 onClick = { onTabSelected(AppScreenTab.LiveTv) },
                 icon = Icons.Filled.Tv,
-                label = stringResource(Res.string.compose_nav_live_tv),
+                label = if (isIos) "Sports" else stringResource(Res.string.compose_nav_live_tv),
             ),
         )
     }
@@ -341,7 +341,7 @@ internal fun MainClassicNavigationBar(
                 selected = highlightedTab == AppScreenTab.LiveTv,
                 onClick = { onTabSelected(AppScreenTab.LiveTv) },
                 icon = Icons.Filled.Tv,
-                contentDescription = stringResource(Res.string.compose_nav_live_tv),
+                contentDescription = if (isIos) "Sports" else stringResource(Res.string.compose_nav_live_tv),
             )
         }
         NavItem(

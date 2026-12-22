@@ -534,7 +534,7 @@ enum NuvioAppTab: String, CaseIterable, Hashable {
     var fallbackTitle: String {
         switch self {
         case .liveTv:
-            return "Live TV"
+            return "Sports"
         default:
             return String(localized: String.LocalizationValue(rawValue))
         }
@@ -566,7 +566,7 @@ enum NuvioAppTab: String, CaseIterable, Hashable {
         case .home: return "house.fill"
         case .search: return "magnifyingglass"
         case .library: return "rectangle.stack.fill"
-        case .liveTv: return "tv.fill"
+        case .liveTv: return "flag.checkered"
         case .settings: return "person.crop.circle.fill"
         }
     }

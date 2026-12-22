@@ -39,8 +39,20 @@ struct StreamComparisonPresenter: ViewModifier {
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("NuvioVerifyBackup"))) { note in
             guard let event = note.userInfo?["event"] as? String,
                   let raw = note.object as? String, let url = URL(string: raw) else { return }
+            let sport = (note.userInfo?["sport"] as? String) == "true"
             checks[event] = Task { @MainActor in
                 defer { checks[event] = nil }
+                if sport {
+                    guard url.scheme == "https", url.host != nil, url.user == nil, url.password == nil else {
+                        NotificationCenter.default.post(name: Notification.Name(event), object: "no")
+                        return
+                    }
+                    let works = await FrameCheck.live(url)
+                    if !Task.isCancelled {
+                        NotificationCenter.default.post(name: Notification.Name(event), object: works ? "yes" : "no")
+                    }
+                    return
+                }
                 let result = await StreamProbe.measure(url, backup: true)
                 guard !Task.isCancelled else { return }
                 var verified = result.englishInSample

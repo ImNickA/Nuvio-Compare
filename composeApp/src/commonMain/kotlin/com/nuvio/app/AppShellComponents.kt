@@ -249,7 +249,9 @@ internal fun AppTabHost(
             }
 
             AppScreenTab.LiveTv -> {
-                LiveTvScreen(
+                if (isIos) com.nuvio.app.features.livetv.SportsHome(
+                    requests.liveTvScrollToTopRequests, actions.onLiveTvChannelClick, actions.onLiveTvVodClick
+                ) else LiveTvScreen(
                     scrollToTopRequests = requests.liveTvScrollToTopRequests,
                     onChannelClick = actions.onLiveTvChannelClick,
                     onVodClick = actions.onLiveTvVodClick,
@@ -371,13 +373,13 @@ internal fun TabletFloatingTopBar(
                 )
                 if (showLiveTv) {
                     TabletTopPillItem(
-                        label = stringResource(Res.string.compose_nav_live_tv),
+                        label = if (isIos) "Sports" else stringResource(Res.string.compose_nav_live_tv),
                         selected = selectedTab == AppScreenTab.LiveTv,
                         onClick = { onTabSelected(AppScreenTab.LiveTv) },
                         icon = {
                             Icon(
                                 imageVector = Icons.Filled.Tv,
-                                contentDescription = stringResource(Res.string.compose_nav_live_tv),
+                                contentDescription = if (isIos) "Sports" else stringResource(Res.string.compose_nav_live_tv),
                                 modifier = Modifier.size(18.dp),
                                 tint = if (selectedTab == AppScreenTab.LiveTv) {
                                     MaterialTheme.colorScheme.onPrimaryContainer
