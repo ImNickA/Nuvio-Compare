@@ -5,9 +5,19 @@
       "name": "Nuvio Compare",
       "bundleIdentifier": "app.nuvio.localcompare",
       "developerName": "Unofficial Nuvio Compare",
-      "iconURL": "https://github.com/ImNickA/Nuvio-Compare/releases/download/build-176/app-icon-1024.png",
+      "iconURL": "https://github.com/ImNickA/Nuvio-Compare/releases/download/build-177/app-icon-1024.png",
       "localizedDescription": "Compare English audio streams and use AirPlay. Local profiles only.",
       "versions": [
+        {
+          "version": "1.1.0-beta.15",
+          "buildVersion": "177",
+          "date": "2026-12-22T13:13:45Z",
+          "minOSVersion": "16.1",
+          "size": 101279033,
+          "downloadURL": "https://github.com/ImNickA/Nuvio-Compare/releases/download/build-177/Nuvio-Compare-177.ipa",
+          "sha256": "af87688b5fc42d1a249d16474bb1654cc2db38554075290e8d80c213e03410bc",
+          "localizedDescription": "Redesigned Sports tab with spoiler controls, F1 weekend and driver charts, in-app replays, estimated positions from live timing and direct video checks in Channels."
+        },
         {
           "version": "1.1.0-beta.14",
           "buildVersion": "176",
@@ -67,6 +77,6 @@
       }
     }
   ],
-  "iconURL": "https://github.com/ImNickA/Nuvio-Compare/releases/download/build-176/app-icon-1024.png",
+  "iconURL": "https://github.com/ImNickA/Nuvio-Compare/releases/download/build-177/app-icon-1024.png",
   "news": []
 }
