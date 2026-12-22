@@ -2233,6 +2233,8 @@ struct NativeNavContentView: View {
 }
 
 struct ContentView: View {
+    @State private var replayTransfer: (URL,String,String)?
+    @State private var replaySelection: ReplaySelection?
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var systemUI = SystemUI.shared
 
@@ -2248,6 +2250,21 @@ struct ContentView: View {
                     .accessibilityHidden(systemUI.pictureInPictureMessage != nil)
                     .allowsHitTesting(systemUI.pictureInPictureMessage == nil)
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("NuvioTimingCommand"))) {
+            if let command = $0.object as? String { RaceTiming.shared.command(command) }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("NuvioRaceRoom"))) { replaySelection = ReplaySelection($0.object) }
+        .fullScreenCover(item: $replaySelection, onDismiss: {
+            if let (url, slug, title) = replayTransfer {
+                replayTransfer = nil
+                NotificationCenter.default.post(name: Notification.Name("NuvioPlayReplay"), object: url.absoluteString,
+                                                userInfo: ["slug":slug,"title":title])
+            }
+        }) { race in
+            RaceRoom(transfer: { url in
+                replayTransfer = (url,race.slug,"F1 2026 · R"+race.round+" · "+race.session)
+            }, replay: race)
         }
         .persistentSystemOverlays(systemUI.isPlayerImmersive ? .hidden : .automatic)
         .statusBarHidden(systemUI.isPlayerImmersive)
