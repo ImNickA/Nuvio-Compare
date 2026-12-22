@@ -27,6 +27,6 @@ version = dict(version=info["CFBundleShortVersionString"], buildVersion=build,
 privacy = {k:v for k,v in info.items() if k.endswith("UsageDescription")}
 app = dict(name="Nuvio Compare", bundleIdentifier=info["CFBundleIdentifier"],
            developerName="Unofficial Nuvio Compare", iconURL=icon,
-           localizedDescription="Compare English audio streams and use AirPlay. Local profiles only.",
+           localizedDescription="Compare English audio streams and use AirPlay. Use a local profile or sign in with Nuvio.",
            versions=[version], appPermissions=dict(entitlements=[], privacy=privacy))
 print(json.dumps(dict(name="Nuvio Compare", apps=[app], iconURL=icon, news=[]), indent=2))

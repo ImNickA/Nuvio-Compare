@@ -1,6 +1,6 @@
 # Nuvio Compare
 
-An unofficial iPad build of [Nuvio Enhanced](https://github.com/luqmanfadlli/NuvioMobile-Enhanced/tree/c3774c21185e222c2eec52aa79dd06f89f7d44f4), based on Nuvio Mobile. Local profiles only.
+An unofficial iPad build of [Nuvio Enhanced](https://github.com/luqmanfadlli/NuvioMobile-Enhanced/tree/c3774c21185e222c2eec52aa79dd06f89f7d44f4), based on Nuvio Mobile. Use a local profile or sign in to a Nuvio account. Starting with build 179, Compare uses the [public Nuvio API](https://nuvio.tv/docs/server-api) by default. Enter your credentials only in the app.
 
 ## SideStore updates
 
@@ -30,7 +30,7 @@ A verified Apple frame is a local compatibility check. Your receiver must also s
 
 ## Trakt
 
-Open **Settings → Services → Tracking → Trakt** and use the link to [register a personal Trakt app](https://trakt.tv/oauth/applications/new). Enter `nuvio://auth/trakt` as the redirect URI. Paste its client ID and secret into the iPad app, save to Keychain and choose **Connect with code**. Keys apply to this installation. Disconnect your profiles before replacing the keys. Never post keys or activation codes in issues.
+Open **Settings → Services → Tracking → Trakt** and use the link to [register a personal Trakt app](https://trakt.tv/oauth/applications/new). Enter `nuvio://auth/trakt` as the redirect URI. For PKCE, enter the client ID, leave the legacy secret blank, save to Keychain and choose **Connect Trakt**. Build 179 opens an iPad sign-in session to keep the callback in Compare even when the original Nuvio app is installed. Keys apply to this installation. Disconnect your profiles before replacing the keys. Never post keys or activation codes in issues.
 
 ## Source
 

@@ -453,7 +453,12 @@ internal fun TrackingProviderCard(
     fun openUrl(url: String?) {
         if (url.isNullOrBlank()) return
         browserError = false
-        runCatching { uriHandler.openUri(url) }
+        runCatching {
+            val handled = brand == TrackingBrand.TRAKT &&
+                url.startsWith("https://auth.trakt.tv/oauth/authorize?") &&
+                com.nuvio.app.features.trakt.openTraktSession(url)
+            if (!handled) uriHandler.openUri(url)
+        }
             .onFailure { browserError = true }
     }
 

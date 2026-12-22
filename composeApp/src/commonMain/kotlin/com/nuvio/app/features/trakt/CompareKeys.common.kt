@@ -12,3 +12,5 @@ internal object CompareTrakt {
         saved.value = value
     }
 }
+
+internal expect fun openTraktSession(url: String): Boolean
