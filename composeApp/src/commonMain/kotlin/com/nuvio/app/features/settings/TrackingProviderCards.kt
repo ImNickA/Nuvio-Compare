@@ -979,20 +979,20 @@ private fun CompareTraktSetup(configured: Boolean, busy: Boolean) {
     var error by remember { mutableStateOf(false) }
     if (!configured) {
         val links = androidx.compose.ui.platform.LocalUriHandler.current
-        Text("Register a personal Trakt app with redirect URI nuvio://auth/trakt. Save its keys here, then choose Connect with code.", color = Color.White)
+        Text("For PKCE, enter just your client ID. Save it and choose Connect Trakt. The registered redirect must match nuvio://auth/trakt.", color = Color.White)
         TextButton(onClick = { links.openUri("https://trakt.tv/oauth/applications/new") }) { Text("Open Trakt app registration", color = Color.White) }
         androidx.compose.material3.TextField(value = id, onValueChange = { id = it.trim() }, singleLine = true, label = { Text("Client ID") })
         androidx.compose.material3.TextField(value = secret, onValueChange = { secret = it.trim() }, singleLine = true,
-            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), label = { Text("Client secret") })
+            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), label = { Text("Legacy client secret (optional)") })
     }
-    TextButton(enabled = !busy && (configured || (id.isNotEmpty() && secret.isNotEmpty())), onClick = {
+    TextButton(enabled = !busy && (configured || id.isNotEmpty()), onClick = {
         val valid = Regex("[a-zA-Z0-9_-]{16,256}")
         error = runCatching {
-            if (!configured) require(valid.matches(id) && valid.matches(secret))
+            if (!configured) require(valid.matches(id) && (secret.isEmpty() || valid.matches(secret)))
             TraktAuthRepository.updateClient(if (configured) null else "$id:$secret")
             id = ""
             secret = ""
         }.isFailure
     }) { Text(if (configured) "Remove personal Trakt keys" else "Save to iPad Keychain", color = Color.White) }
-    if (error) Text("Check both keys and unlock your iPad before trying again.", color = Color.White)
+    if (error) Text("Check your client ID and unlock your iPad before trying again.", color = Color.White)
 }
