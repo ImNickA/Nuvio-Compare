@@ -11,6 +11,8 @@ struct ProbeResult: Sendable {
     let rate: Double
     var mediaURL: URL? = nil
     var englishInSample = false
+    var decoded = false
+    var needsConversion = false
 
     static func failed(_ reason: String) -> Self {
         Self(label: reason, seconds: .infinity, rate: 0)
@@ -23,7 +25,8 @@ struct ProbeResult: Sendable {
 }
 
 final class StreamProbe: NSObject, URLSessionDataDelegate, @unchecked Sendable {
-    private static let limit = 512 * 1024
+    private var limit = 512 * 1024
+    private var decode = false
     private var start = 0.0
     private var first: Double?
     private var count = 0
@@ -52,6 +55,8 @@ final class StreamProbe: NSObject, URLSessionDataDelegate, @unchecked Sendable {
             return .failed("Unsupported URL")
         }
         let probe = StreamProbe()
+        probe.decode = backup
+        if backup { probe.limit = 2 * 1024 * 1024 }
         let config = configuration
         config.timeoutIntervalForResource = backup ? 14 : 5
         config.timeoutIntervalForRequest = backup ? 10 : 3
@@ -62,7 +67,7 @@ final class StreamProbe: NSObject, URLSessionDataDelegate, @unchecked Sendable {
         defer { session.invalidateAndCancel() }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
         request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
-        if useRange { request.setValue("bytes=0-\(limit - 1)", forHTTPHeaderField: "Range") }
+        if useRange { request.setValue("bytes=0-\(probe.limit - 1)", forHTTPHeaderField: "Range") }
         let task = session.dataTask(with: request)
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
@@ -103,9 +108,9 @@ final class StreamProbe: NSObject, URLSessionDataDelegate, @unchecked Sendable {
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
         guard continuation != nil else { return }
         if first == nil { first = clock }
-        prefix.append(data.prefix(Self.limit - prefix.count))
+        prefix.append(data.prefix(limit - prefix.count))
         count += data.count
-        if count >= Self.limit {
+        if count >= limit {
             complete(dataTask.response)
             dataTask.cancel()
         }
@@ -160,9 +165,10 @@ final class StreamProbe: NSObject, URLSessionDataDelegate, @unchecked Sendable {
         } else {
             // Include connection setup in the short sample so a single buffered callback
             // cannot look like an instantaneous transfer.
-            let rate = Double(min(count, Self.limit)) * 8e-6 / max(0.01, clock - start)
+            let rate = Double(min(count, limit)) * 8e-6 / max(0.01, clock - start)
             finish(ProbeResult(label: String(format: "%.1f Mbps", rate), seconds: delay, rate: rate, mediaURL: response?.url,
-                               englishInSample: (matroska || avi) && Self.hasEnglishTrack(prefix)))
+                               englishInSample: (matroska || avi) && Self.hasEnglishTrack(prefix),
+                               decoded: decode && FrameCheck.local(prefix), needsConversion: matroska || avi))
         }
     }
 

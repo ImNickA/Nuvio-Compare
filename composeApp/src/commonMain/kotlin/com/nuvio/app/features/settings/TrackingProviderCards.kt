@@ -617,7 +617,9 @@ internal fun TrackingProviderCard(
                                     )
                                 }
                             }
-                            if (!credentialsConfigured) {
+                            if (brand == TrackingBrand.TRAKT && com.nuvio.app.isIos) {
+                                CompareTraktSetup(credentialsConfigured, isLoading)
+                            } else if (!credentialsConfigured) {
                                 TrackingBrandMessage(
                                     text = missingCredentialsMessage,
                                     isError = true,
@@ -969,3 +971,28 @@ private fun simklErrorMessage(error: SimklAuthError?): String? = when (error) {
 
 private val TrackingErrorColor = Color(0xFFFFDAD6)
 private const val SIMKL_WEBSITE_URL = "https://simkl.com"
+
+@Composable
+private fun CompareTraktSetup(configured: Boolean, busy: Boolean) {
+    var id by remember { mutableStateOf("") }
+    var secret by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf(false) }
+    if (!configured) {
+        val links = androidx.compose.ui.platform.LocalUriHandler.current
+        Text("Register a personal Trakt app with redirect URI nuvio://auth/trakt. Save its keys here, then choose Connect with code.", color = Color.White)
+        TextButton(onClick = { links.openUri("https://trakt.tv/oauth/applications/new") }) { Text("Open Trakt app registration", color = Color.White) }
+        androidx.compose.material3.TextField(value = id, onValueChange = { id = it.trim() }, singleLine = true, label = { Text("Client ID") })
+        androidx.compose.material3.TextField(value = secret, onValueChange = { secret = it.trim() }, singleLine = true,
+            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), label = { Text("Client secret") })
+    }
+    TextButton(enabled = !busy && (configured || (id.isNotEmpty() && secret.isNotEmpty())), onClick = {
+        val valid = Regex("[a-zA-Z0-9_-]{16,256}")
+        error = runCatching {
+            if (!configured) require(valid.matches(id) && valid.matches(secret))
+            TraktAuthRepository.updateClient(if (configured) null else "$id:$secret")
+            id = ""
+            secret = ""
+        }.isFailure
+    }) { Text(if (configured) "Remove personal Trakt keys" else "Save to iPad Keychain", color = Color.White) }
+    if (error) Text("Check both keys and unlock your iPad before trying again.", color = Color.White)
+}

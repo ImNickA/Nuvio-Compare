@@ -130,8 +130,14 @@ object TraktAuthRepository : TrackingAuthProvider {
         return _uiState.value
     }
 
+    internal fun updateClient(value: String?) {
+        check(_uiState.value.mode == TraktConnectionMode.DISCONNECTED && !_uiState.value.isLoading)
+        CompareTrakt.update(value)
+        publish(errorMessage = null, statusMessage = null)
+    }
+
     fun hasRequiredCredentials(): Boolean =
-        TraktConfig.CLIENT_ID.isNotBlank() && TraktConfig.CLIENT_SECRET.isNotBlank()
+        CompareTrakt.id.isNotBlank() && CompareTrakt.secret.isNotBlank()
 
     internal fun selectedAuthenticationMethod(profileId: Int = ProfileRepository.activeProfileId): TraktAuthenticationMethod {
         ensureLoaded(profileId)
@@ -261,7 +267,7 @@ object TraktAuthRepository : TrackingAuthProvider {
 
         return mapOf(
             "trakt-api-version" to API_VERSION,
-            "trakt-api-key" to TraktConfig.CLIENT_ID,
+            "trakt-api-key" to CompareTrakt.id,
             "Authorization" to "Bearer $accessToken",
         )
     }
@@ -302,7 +308,7 @@ object TraktAuthRepository : TrackingAuthProvider {
     private suspend fun startDeviceAuthorization(profileId: Int = currentProfileId) {
         val requestBody = json.encodeToString(
             TraktDeviceCodeRequest(
-                clientId = TraktConfig.CLIENT_ID,
+                clientId = CompareTrakt.id,
             ),
         )
 
@@ -390,8 +396,8 @@ object TraktAuthRepository : TrackingAuthProvider {
         val body = json.encodeToString(
             TraktDeviceTokenRequest(
                 code = deviceCode,
-                clientId = TraktConfig.CLIENT_ID,
-                clientSecret = TraktConfig.CLIENT_SECRET,
+                clientId = CompareTrakt.id,
+                clientSecret = CompareTrakt.secret,
             ),
         )
 
@@ -490,8 +496,8 @@ object TraktAuthRepository : TrackingAuthProvider {
         val body = json.encodeToString(
             TraktAuthorizationCodeRequest(
                 code = code,
-                clientId = TraktConfig.CLIENT_ID,
-                clientSecret = TraktConfig.CLIENT_SECRET,
+                clientId = CompareTrakt.id,
+                clientSecret = CompareTrakt.secret,
                 redirectUri = TraktConfig.REDIRECT_URI,
             ),
         )
@@ -553,8 +559,8 @@ object TraktAuthRepository : TrackingAuthProvider {
             val body = json.encodeToString(
                 TraktRevokeRequest(
                     token = token,
-                    clientId = TraktConfig.CLIENT_ID,
-                    clientSecret = TraktConfig.CLIENT_SECRET,
+                    clientId = CompareTrakt.id,
+                    clientSecret = CompareTrakt.secret,
                 ),
             )
             runCatching {
@@ -592,8 +598,8 @@ object TraktAuthRepository : TrackingAuthProvider {
         val body = json.encodeToString(
             TraktRefreshTokenRequest(
                 refreshToken = refreshToken,
-                clientId = TraktConfig.CLIENT_ID,
-                clientSecret = TraktConfig.CLIENT_SECRET,
+                clientId = CompareTrakt.id,
+                clientSecret = CompareTrakt.secret,
                 redirectUri = TraktConfig.REDIRECT_URI,
             ),
         )
@@ -790,7 +796,7 @@ object TraktAuthRepository : TrackingAuthProvider {
 
     private fun buildAuthorizationUrl(state: String): String {
         val responseType = "code"
-        val encodedClientId = TraktConfig.CLIENT_ID.encodeURLParameter()
+        val encodedClientId = CompareTrakt.id.encodeURLParameter()
         val encodedRedirectUri = TraktConfig.REDIRECT_URI.encodeURLParameter()
         val encodedState = state.encodeURLParameter()
         return "$AUTHORIZE_URL?response_type=$responseType&client_id=$encodedClientId&redirect_uri=$encodedRedirectUri&state=$encodedState"

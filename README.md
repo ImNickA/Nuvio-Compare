@@ -12,9 +12,17 @@ https://raw.githubusercontent.com/ImNickA/Nuvio-Compare/main/store.json
 
 From build 174, tap AirPlay in the viewer toolbar for direct HTTPS streams that work in Apple’s player. Tap the device picker, then select your TV. Done returns to Nuvio paused and requests a seek to the last reported position for on-demand video. For incompatible formats or sources requiring special headers, try Screen Mirroring in Control Centre.
 
-If playback fails to start in Nuvio, up to three eligible backups are sampled concurrently. The first with confirmed English audio goes to the player. A sample cannot guarantee sustained playback. Sample checks contact each host and can use additional data.
+If playback fails to start in Nuvio, up to three eligible backups are sampled concurrently. Build 175 requires English audio and a decoded frame before handing the first successful backup to the player. It samples up to 2 MiB per candidate and may use additional data for native media checks. A local score derived from startup results helps order future backup attempts. A sample cannot guarantee sustained playback. Sample checks contact each host and can use additional data.
 
 Choose **Test streams · AirPlay** to compare a sample of direct HTTPS links. The iPad checks for English audio tracks and measures short transfers. Select **Play in Nuvio** for playback with tested alternatives, or **AirPlay** for Apple-compatible media. From build 171, manual picks and Play Best can also try other direct HTTPS links on startup failure. The app checks English audio before switching. The queue is limited to 12 links and checks new candidates for about 25 seconds per failure. Audio checks can miss files with missing language tags. The app contacts the selected providers and their video hosts to test links.
+
+## AirPlay conversion
+
+A verified Apple frame is a local compatibility check. Your receiver must also support the video. If native playback fails, tap **Convert for AirPlay**. The iPad downloads the complete file before repackaging H.264 or HEVC video and a tagged English audio track into MP4. Non-AAC audio is converted to stereo AAC. This requires a direct file with a known size up to 3 GB and enough space for both copies. The temporary files are removed on normal exit. External subtitles and extra audio tracks are omitted.
+
+## Trakt
+
+Open **Settings → Services → Tracking → Trakt** and use the link to [register a personal Trakt app](https://trakt.tv/oauth/applications/new). Enter `nuvio://auth/trakt` as the redirect URI. Paste its client ID and secret into the iPad app, save to Keychain and choose **Connect with code**. Keys apply to this installation. Disconnect your profiles before replacing the keys. Never post keys or activation codes in issues.
 
 ## Source
 

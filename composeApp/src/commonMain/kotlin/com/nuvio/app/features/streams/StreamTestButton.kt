@@ -15,6 +15,8 @@ internal object ComparedLinks {
         created = kotlin.time.TimeSource.Monotonic.markNow()
     }
 
+    var rank: (String) -> Double = { 0.5 }
+    var record: (String, Boolean) -> Unit = { _, _ -> }
     var verify: suspend (String) -> String = { "Check unavailable" }
     private var tested = emptySet<String>()
 
@@ -26,8 +28,9 @@ internal object ComparedLinks {
                 it.serverTarget == null && it.clientResolve == null && it.behaviorHints.clearKeys == null &&
                 it.behaviorHints.proxyHeaders?.request.isNullOrEmpty() && it.url != selected.url
         }
-        val diverse = eligible.distinctBy { it.addonId }.sortedBy { it.addonId == selected.addonId }
-        prepare((listOf(selected) + verified + diverse + eligible).distinctBy { it.url }.take(12))
+        val ranked = eligible.sortedByDescending { rank(it.addonId) }
+        val diverse = ranked.distinctBy { it.addonId }.sortedBy { it.addonId == selected.addonId }
+        prepare((listOf(selected) + verified + diverse + ranked).distinctBy { it.url }.take(12))
     }
 
     fun verifiedUrls(): Set<String> = tested

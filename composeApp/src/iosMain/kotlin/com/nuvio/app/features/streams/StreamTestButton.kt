@@ -14,6 +14,17 @@ import platform.Foundation.NSUUID
 internal actual fun StreamTestButton(result: SmartStreamsResult, onPlay: (StreamItem) -> Unit) {
     androidx.compose.runtime.SideEffect {
         ComparedLinks.verify = ::verifyBackup
+        val defaults = platform.Foundation.NSUserDefaults.standardUserDefaults
+        fun key(id: String) = "compare.reliability." + id.hashCode()
+        ComparedLinks.rank = { id ->
+            val raw = defaults.doubleForKey(key(id))
+            if (raw == 0.0) 0.5 else raw
+        }
+        ComparedLinks.record = { id, success ->
+            if (id.isNotBlank()) defaults.setDouble(
+                (ComparedLinks.rank(id) * 0.8 + if (success) 0.2 else 0.0).coerceIn(0.01, 0.99),
+                forKey = key(id))
+        }
     }
     val candidates = remember(result) {
         val streams = result.sortedStreams ?: result.listState.filteredGroups.flatMap { it.streams }

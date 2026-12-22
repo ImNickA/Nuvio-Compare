@@ -392,6 +392,9 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
                         if (!active.value || !updatePlaybackSnapshot(snapshot, playbackKey)) return@PlatformPlayerSurface
                         checkAutoSubtitleRewindWatermark(snapshot.positionMs)
                         refreshAudioTracksIfChanged()
+                        if (isIos && !initialLoadCompleted && !snapshot.isLoading && !snapshot.isOpening && snapshot.isPlaying) {
+                            com.nuvio.app.features.streams.ComparedLinks.record(activeProviderAddonId.orEmpty(), true)
+                        }
                         if (!snapshot.isLoading && (!isIos || !snapshot.isOpening && (snapshot.isPlaying || snapshot.durationMs > 0))) {
                             initialLoadCompleted = true
                         }
@@ -403,6 +406,9 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
                     },
                     onError = { message ->
                         if (!active.value || playbackKey != activePlaybackKey) return@PlatformPlayerSurface
+                        if (isIos && !initialLoadCompleted && !message.isNullOrBlank()) {
+                            com.nuvio.app.features.streams.ComparedLinks.record(activeProviderAddonId.orEmpty(), false)
+                        }
                         // Refreshing credentials can replace the URL and orphan the backup queue.
                         if (isIos && !message.isNullOrBlank() && !initialLoadCompleted &&
                             comparedLinks.size > 1 && comparedLinks.first().url == activeSourceUrl &&

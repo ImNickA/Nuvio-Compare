@@ -48,7 +48,10 @@ struct StreamComparisonPresenter: ViewModifier {
                     verified = await EnglishAudio.check(url, timeoutSeconds: 8)
                 }
                 guard !Task.isCancelled else { return }
-                let status = verified ? "yes" : (result.seconds.isFinite ? "English unconfirmed" : result.label)
+                var decoded = result.decoded
+                if verified && !decoded { decoded = await FrameCheck.apple(url) }
+                guard !Task.isCancelled else { return }
+                let status = verified ? (decoded ? "yes" : "No frame decoded") : (result.seconds.isFinite ? "English unconfirmed" : result.label)
                 NotificationCenter.default.post(name: Notification.Name(event), object: status)
             }
         }
@@ -92,6 +95,7 @@ private struct ComparisonList: View {
     @State private var video: TestSource?
     @State private var running = true
     @State private var english = Set<Int>()
+    @State private var nativeFrames = Set<Int>()
 
     var ordered: [TestSource] {
         test.sources.filter { english.contains($0.id) }.sorted { a, b in
@@ -114,6 +118,10 @@ private struct ComparisonList: View {
                         VStack(alignment: .leading, spacing: 7) {
                             Text(source.title).font(.headline)
                             Text("English audio · Source \(source.id + 1)").font(.subheadline).foregroundStyle(.green)
+                            Text(nativeFrames.contains(source.id) ? "Apple player · Frame verified" :
+                                 (results[source.id]?.needsConversion == true ? "AirPlay · Conversion likely" : "AirPlay · Unconfirmed"))
+                                .font(.caption.bold()).padding(.horizontal, 9).padding(.vertical, 5)
+                                .background(.thinMaterial, in: Capsule())
                             if source.detail != source.title && !source.detail.isEmpty {
                                 Text(source.detail).font(.subheadline).lineLimit(2)
                             }
@@ -124,9 +132,9 @@ private struct ComparisonList: View {
                             HStack(spacing: 20) {
                                 Button("Play in Nuvio") { running = false
                                     select([source.id] + ordered.map(\.id).filter { $0 != source.id }) }
-                                if results[source.id]?.englishInSample != true {
+                                Group {
                                     Button { running = false; video = source } label: {
-                                        Label("AirPlay", systemImage: "airplayvideo")
+                                        Label(results[source.id]?.needsConversion == true ? "AirPlay · Convert" : "AirPlay · Try direct", systemImage: "airplayvideo")
                                     }
                                 }
                             }.buttonStyle(.bordered)
@@ -144,7 +152,7 @@ private struct ComparisonList: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
                 ToolbarItem(placement: .primaryAction) {
                     Button(running ? "Stop" : "Retest") {
-                        if !running { results.removeAll(); english.removeAll() }
+                        if !running { results.removeAll(); english.removeAll(); nativeFrames.removeAll() }
                         running.toggle()
                     }
                 }
@@ -161,48 +169,17 @@ private struct ComparisonList: View {
                 if verified {
                     guard !Task.isCancelled else { return }
                     english.insert(source.id)
+                    if !result.needsConversion, await FrameCheck.apple(source.url), !Task.isCancelled {
+                        nativeFrames.insert(source.id)
+                    }
                 }
                 results[source.id] = result
             }
             running = false
         }
         .fullScreenCover(item: $video) { source in
-            ApplePlayback(url: source.url).ignoresSafeArea()
+            ViewerAirPlay(request: ViewerRequest(id: UUID().uuidString, url: source.url, start: 0))
         }
-    }
-}
-
-private struct ApplePlayback: UIViewControllerRepresentable {
-    let url: URL
-    func makeUIViewController(context: Context) -> AVPlayerViewController {
-        let controller = AVPlayerViewController()
-        let player = AVPlayer(url: url)
-        player.allowsExternalPlayback = true
-        controller.player = player
-        player.setMediaSelectionCriteria(AVPlayerMediaSelectionCriteria(
-            preferredLanguages: ["en", "eng"], preferredMediaCharacteristics: [.isMainProgramContent]
-        ), forMediaCharacteristic: .audible)
-        if let item = player.currentItem {
-            Task { @MainActor [weak controller] in
-                do {
-                    let group = try await item.asset.loadMediaSelectionGroup(for: .audible)
-                    guard controller?.player === player else { return }
-                    if let group {
-                        guard let option = EnglishAudio.option(in: group) else { return }
-                        item.select(option, in: group)
-                    }
-                    player.play()
-                } catch {
-                    controller?.dismiss(animated: true)
-                }
-            }
-        }
-        return controller
-    }
-    func updateUIViewController(_ controller: AVPlayerViewController, context: Context) {}
-    static func dismantleUIViewController(_ controller: AVPlayerViewController, coordinator: ()) {
-        controller.player?.pause()
-        controller.player = nil
     }
 }
 
@@ -229,6 +206,11 @@ private struct ViewerAirPlay: View {
     @State private var player = AVPlayer()
     @State private var failure: String?
     @State private var ready = false
+    @State private var conversion = false
+    @State private var converted = false
+    @State private var downloaded = 0
+    @State private var folder = FileManager.default.temporaryDirectory.appendingPathComponent("CompareTV-" + UUID().uuidString)
+    @State private var confirm = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -244,10 +226,24 @@ private struct ViewerAirPlay: View {
                 if let failure {
                     VStack(spacing: 14) {
                         Text(failure).font(.headline)
-                        Text("Tap Done, then try Screen Mirroring in Control Centre or choose another stream.")
+                        if !conversion {
+                            Button("Convert for AirPlay") { confirm = true }.buttonStyle(.borderedProminent)
+                        }
+                        Text("Or tap Done and use Screen Mirroring in Control Centre.")
                     }.multilineTextAlignment(.center).padding().background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
                 } else if !ready {
-                    ProgressView("Preparing video…").padding()
+                    if conversion && !converted {
+                        VStack(spacing: 12) {
+                            ProgressView(value: Double(downloaded), total: 100)
+                            Text(downloaded < 100 ? "Downloading · \(downloaded)%" : "Preparing MP4…")
+                            Text("Tap Done to cancel").font(.caption)
+                        }.frame(maxWidth: 280)
+                    } else {
+                        ProgressView("Preparing video…").padding()
+                    }
+                    if !conversion {
+                        Button("Convert instead") { confirm = true }.offset(y: 78)
+                    }
                 }
             }
         }
@@ -256,10 +252,38 @@ private struct ViewerAirPlay: View {
             .map { $0.publisher(for: \.status) }.switchToLatest()) { status in
             if status == .failed { failure = "Apple’s player couldn’t open this stream." }
         }
-        .task {
-            let asset = AVURLAsset(url: request.url)
+        .alert("Prepare an MP4 on this iPad?", isPresented: $confirm) {
+            Button("Cancel", role: .cancel) {}
+            Button("Download and convert") {
+                player.pause()
+                player.replaceCurrentItem(with: nil)
+                failure = nil
+                ready = false
+                conversion = true
+            }
+        } message: {
+            Text("Downloads the complete file (up to 3 GB) before playback. Requires free space for both copies. Keeps H.264 or HEVC video and converts non-AAC English audio to stereo AAC. Temporary files are removed when finished.")
+        }
+        .task(id: conversion) {
             do {
-                guard try await asset.load(.isPlayable), !Task.isCancelled else {
+                var location = request.url
+                if conversion {
+                    let progress = $downloaded
+                    location = try await TVConversion.prepare(request.url, folder: folder) { value in
+                        Task { @MainActor in progress.wrappedValue = value }
+                    }
+                    guard !Task.isCancelled else {
+                        try? FileManager.default.removeItem(at: folder)
+                        return
+                    }
+                    converted = true
+                }
+                let asset = AVURLAsset(url: location)
+                let playable = try await asset.load(.isPlayable)
+                guard !Task.isCancelled else { return }
+                let hasVideo = try await !asset.loadTracks(withMediaType: .video).isEmpty
+                guard !Task.isCancelled else { return }
+                guard playable && hasVideo else {
                     failure = "Apple’s player can’t play this format."
                     return
                 }
@@ -282,7 +306,9 @@ private struct ViewerAirPlay: View {
                 ready = true
                 player.play()
             } catch {
-                failure = "Apple’s player couldn’t load this stream."
+                if !Task.isCancelled {
+                    failure = (error as? TVError)?.rawValue ?? "Apple’s player couldn’t load this stream."
+                }
             }
         }
         .onDisappear {
@@ -290,6 +316,7 @@ private struct ViewerAirPlay: View {
             let time = player.currentTime().seconds
             let valid = ready && failure == nil && time.isFinite && time > 0 && time < 1e9
             player.replaceCurrentItem(with: nil)
+            if converted { try? FileManager.default.removeItem(at: folder) }
             NotificationCenter.default.post(name: Notification.Name(request.id),
                                             object: valid ? String(Int64(time * 1000)) : "")
         }

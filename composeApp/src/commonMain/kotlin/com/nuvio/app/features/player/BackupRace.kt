@@ -13,8 +13,8 @@ internal suspend fun raceBackups(
     verified: Set<String>,
     check: suspend (String) -> String,
 ): BackupResult = coroutineScope {
-    candidates.firstOrNull { it in verified }?.let { return@coroutineScope BackupResult(it, emptyMap()) }
-    val pending = candidates.iterator()
+    val ordered = candidates.sortedByDescending { it in verified }
+    val pending = ordered.iterator()
     val results = Channel<Pair<String, String>>(Channel.UNLIMITED)
     val failures = mutableMapOf<String, String>()
     val workers = mutableListOf<kotlinx.coroutines.Job>()
@@ -22,7 +22,7 @@ internal suspend fun raceBackups(
         if (!pending.hasNext()) return
         val url = pending.next()
         workers += launch {
-            val status = withTimeoutOrNull(24500L) { check(url) } ?: "Timed out"
+            val status = withTimeoutOrNull(32000L) { check(url) } ?: "Timed out"
             results.send(url to status)
         }
     }
