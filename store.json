@@ -5,9 +5,19 @@
       "name": "Nuvio Compare",
       "bundleIdentifier": "app.nuvio.localcompare",
       "developerName": "Unofficial Nuvio Compare",
-      "iconURL": "https://github.com/ImNickA/Nuvio-Compare/releases/download/build-177/app-icon-1024.png",
+      "iconURL": "https://github.com/ImNickA/Nuvio-Compare/releases/download/build-178/app-icon-1024.png",
       "localizedDescription": "Compare English audio streams and use AirPlay. Local profiles only.",
       "versions": [
+        {
+          "version": "1.1.0-beta.16",
+          "buildVersion": "178",
+          "date": "2026-12-22T17:23:39Z",
+          "minOSVersion": "16.1",
+          "size": 101276535,
+          "downloadURL": "https://github.com/ImNickA/Nuvio-Compare/releases/download/build-178/Nuvio-Compare-178.ipa",
+          "sha256": "f889b717e9547e2ff45a4d3ad5bd965ba0976d4b558aeeac2f2974b3410ea14e",
+          "localizedDescription": "Trakt now supports PKCE browser sign-in with a client ID alone. Leave the legacy secret blank, save and choose Connect Trakt."
+        },
         {
           "version": "1.1.0-beta.15",
           "buildVersion": "177",
@@ -77,6 +87,6 @@
       }
     }
   ],
-  "iconURL": "https://github.com/ImNickA/Nuvio-Compare/releases/download/build-177/app-icon-1024.png",
+  "iconURL": "https://github.com/ImNickA/Nuvio-Compare/releases/download/build-178/app-icon-1024.png",
   "news": []
 }
