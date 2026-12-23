@@ -26,6 +26,12 @@ fun main() = runBlocking {
     check(left == listOf("slow"))
     check(raceBackups(left, emptySet()) { delay(3500); "yes" }.winner == "slow")
     check(raceBackups(backups, setOf("good")) { if (it == "good") "yes" else "failed" }.winner == "good")
+    val thrown = raceBackups(listOf("throws", "good"), emptySet()) {
+        if (it == "throws") error("provider error")
+        delay(20)
+        "yes"
+    }
+    check(thrown.winner == "good" && thrown.failures.keys == setOf("throws"))
     val failed = raceBackups(backups, emptySet()) { "Timed out" }
     check(failed.winner == null && failed.failures.size == 4)
     check(raceBackups(emptyList(), emptySet()) { error("empty") }.winner == null)

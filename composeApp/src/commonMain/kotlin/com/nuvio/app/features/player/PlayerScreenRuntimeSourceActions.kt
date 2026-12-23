@@ -510,6 +510,7 @@ internal fun PlayerScreenRuntime.switchToSource(
     }
     externalSubtitles = stream.externalSubtitles
     activeSourceUrl = url
+    restartSourceFallback(url, null)
     activeSourceAudioUrl = null
     activeSourceHeaders = sanitizePlaybackHeaders(stream.behaviorHints.proxyHeaders?.request)
     activeSourceResponseHeaders = sanitizePlaybackResponseHeaders(stream.behaviorHints.proxyHeaders?.response)
@@ -721,6 +722,7 @@ internal fun PlayerScreenRuntime.playNextEpisode(automatic: Boolean = false) {
 
     scope.launchPlayerNextEpisodeAutoPlay(
         previousJob = nextEpisodeAutoPlayJob,
+        automatic = automatic,
         nextEpisodeInfo = nextEpisodeInfo,
         allEpisodes = playerMetaVideos,
         parentMetaId = parentMetaId,

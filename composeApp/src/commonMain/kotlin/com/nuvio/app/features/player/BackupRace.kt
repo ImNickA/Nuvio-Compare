@@ -3,6 +3,7 @@ package com.nuvio.app.features.player
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeoutOrNull
 
 internal data class BackupResult(val winner: String?, val failures: Map<String, String>)
@@ -22,7 +23,12 @@ internal suspend fun raceBackups(
         if (!pending.hasNext()) return
         val url = pending.next()
         workers += launch {
-            val status = withTimeoutOrNull(32000L) { check(url) } ?: "Timed out"
+            val status = try {
+                withTimeoutOrNull(32000L) { check(url) } ?: "Timed out"
+            } catch (e: Exception) {
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                "Check failed"
+            }
             results.send(url to status)
         }
     }

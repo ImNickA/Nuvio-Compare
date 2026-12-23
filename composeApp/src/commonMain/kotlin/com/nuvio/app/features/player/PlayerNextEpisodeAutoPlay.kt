@@ -82,6 +82,7 @@ internal fun PlayerScreenRuntime.cancelNextEpisodeAutoPlay() {
 
 internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
     previousJob: Job?,
+    automatic: Boolean,
     nextEpisodeInfo: NextEpisodeInfo?,
     allEpisodes: List<MetaVideo>,
     parentMetaId: String,
@@ -174,6 +175,38 @@ internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
         // Connectivity may have dropped between the request and the actual search.
         if (isNetworkOffline()) {
             onSearchingChanged(false)
+            return@launch
+        }
+
+        if (com.nuvio.app.isIos) {
+            if (!automatic) NuvioToastController.show("Checking next episode…")
+            // Use the episode-specific request key, never the current provider or previous episode.
+            val choices = PlayerStreamsRepository.awaitEpisodeStreams(
+                type = type, videoId = nextVideo.id, season = nextVideo.season,
+                episode = nextVideo.episode, parentMetaId = parentMetaId,
+                timeoutMs = settings.streamAutoPlayTimeoutSeconds.toLong().times(1000).coerceIn(5000L, 30000L),
+            )
+            val ranked = com.nuvio.app.features.streams.rankedForCompare(
+                choices, DebridSettingsRepository.snapshot().canResolvePlayableLinks, true,
+            )
+            val selected = com.nuvio.app.features.streams.chooseComparedStream(ranked)
+            onSearchingChanged(false)
+            if (selected == null) {
+                onNextEpisodeCardVisibleChanged(false)
+                onManualSelectionRequired(nextVideo)
+                return@launch
+            }
+            if (automatic) {
+                onSourceNameChanged(selected.addonName)
+                for (i in 3 downTo 1) {
+                    onCountdownChanged(i)
+                    delay(1000)
+                }
+            }
+            onEpisodeStreamSelected(selected, nextVideo, PlayerSourceFallbackTried.None)
+            onNextEpisodeCardVisibleChanged(false)
+            onCountdownChanged(null)
+            onSourceNameChanged(null)
             return@launch
         }
 

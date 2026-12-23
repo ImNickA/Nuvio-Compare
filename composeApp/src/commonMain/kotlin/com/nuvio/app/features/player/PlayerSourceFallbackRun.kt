@@ -67,6 +67,8 @@ internal fun PlayerScreenRuntime.restartSourceFallback(
     autoSelection: PlayerSourceFallbackTried?,
 ) {
     sourceFallbackJob?.cancel()
+    verifiedBackups = com.nuvio.app.features.streams.ComparedLinks.verifiedUrls()
+    comparedLinks = com.nuvio.app.features.streams.ComparedLinks.take(sourceUrl)
     autoSelectedSourceUrl = sourceUrl.takeIf { autoSelection != null && it.isNotBlank() }
     sourceFallbackAttempts = autoSelection?.attempts ?: 0
     sourceFallbackTriedKeys.clear()

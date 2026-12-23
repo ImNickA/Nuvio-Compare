@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.Forward10
 import androidx.compose.material.icons.rounded.Forward30
 import androidx.compose.material.icons.rounded.Forward5
@@ -361,6 +362,23 @@ internal fun PlayerControlsShell(
                 )
             }
 
+            if (com.nuvio.app.isIos && showPlaybackControls && !isLocked && onNextEpisodeClick != null) {
+                Row(
+                    modifier = Modifier.align(Alignment.TopEnd)
+                        .windowInsetsPadding(playerToolbarTopInsets(metrics))
+                        .padding(top = 74.dp, end = playerControlsHorizontalPadding(metrics))
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(Color.Black.copy(alpha = .68f))
+                        .clickable { onInteraction(); onNextEpisodeClick() }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(Icons.Rounded.SkipNext, contentDescription = null, tint = Color.White)
+                    Text("Next episode", color = Color.White)
+                }
+            }
+
             // The middle buttons fade away while you drag the bar (the preview
             // pictures sit where they are).
             var barTouched by remember { mutableStateOf(false) }
@@ -513,7 +531,7 @@ internal fun PlayerControlsShell(
                         onSourcesClick = onSourcesClick,
                         onEpisodesClick = onEpisodesClick,
                         onChaptersClick = onChaptersClick,
-                        onNextEpisodeClick = onNextEpisodeClick,
+                        onNextEpisodeClick = if (com.nuvio.app.isIos) null else onNextEpisodeClick,
                         onSpeedClick = { onSpeedClick?.invoke() },
                         speedPickerVisible = speedPickerVisible,
                         onSpeedSelected = onSpeedSelected,

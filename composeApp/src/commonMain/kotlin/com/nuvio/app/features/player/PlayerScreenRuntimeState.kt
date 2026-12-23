@@ -130,7 +130,7 @@ internal class PlayerScreenRuntime(
             sourceUrl.contains(".m3u8", ignoreCase = true)
 
     var activeSourceUrl by mutableStateOf(sourceUrl)
-    val verifiedBackups = com.nuvio.app.features.streams.ComparedLinks.verifiedUrls()
+    var verifiedBackups = com.nuvio.app.features.streams.ComparedLinks.verifiedUrls()
     var comparedLinks = com.nuvio.app.features.streams.ComparedLinks.take(sourceUrl)
     var selectedPlayerQualityId by mutableStateOf<String?>(null)
     var activeSourceAudioUrl by mutableStateOf(sourceAudioUrl)

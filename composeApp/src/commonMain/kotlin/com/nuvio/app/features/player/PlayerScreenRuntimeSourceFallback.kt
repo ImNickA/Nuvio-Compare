@@ -252,7 +252,7 @@ internal fun nextSourceFallbackCandidate(
                 stream.p2pInfoHash.equals(failedInfoHash, ignoreCase = true))
     }
     val smartSettings = SmartStreamSettingsRepository.state.value
-    if (smartSettings.autoPlay) {
+    if (isIos || smartSettings.autoPlay) {
         return SmartStreamRanking.rankForAutoPlay(
             streams = untried,
             settings = smartSettings,

@@ -335,7 +335,7 @@ internal fun StreamDestination(
         reuseHandled = true
         if (launch.manualSelection) return@LaunchedEffect
         if (CloudStreamSource.isFocused(effectiveVideoId, launch.parentMetaId)) return@LaunchedEffect
-        if (!playerSettings.streamReuseLastLinkEnabled) return@LaunchedEffect
+        if (isIos || !playerSettings.streamReuseLastLinkEnabled) return@LaunchedEffect
         val cacheKey = StreamLinkCacheRepository.contentKey(
             type = launch.type,
             videoId = effectiveVideoId,
@@ -576,7 +576,15 @@ internal fun StreamDestination(
         if (reuseNavigated) return@LaunchedEffect
         if (autoPlayHandled) return@LaunchedEffect
         if (streamsUiState.requestToken != expectedStreamsRequestToken) return@LaunchedEffect
-        val selectedStream = streamsUiState.autoPlayStream ?: return@LaunchedEffect
+        val proposed = streamsUiState.autoPlayStream ?: return@LaunchedEffect
+        val selectedStream = if (isIos && streamsUiState.autoPlayCandidates.isNotEmpty()) {
+            val ready = streamsUiState.autoPlayCandidates
+            com.nuvio.app.features.streams.chooseComparedStream(ready) ?: run {
+                StreamsRepository.consumeAutoPlay()
+                NuvioToastController.show("Couldn’t verify an English stream. Choose a source manually.")
+                return@LaunchedEffect
+            }
+        } else proposed
         val stream = if (CloudStreamSource.isCloudStream(selectedStream) && selectedStream.directPlaybackUrl == null) {
             CloudStreamSource.resolve(selectedStream) ?: run {
                 NuvioToastController.show(getString(Res.string.cloud_library_play_failed))

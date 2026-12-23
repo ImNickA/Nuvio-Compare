@@ -139,7 +139,8 @@ object StreamsRepository {
         )
         val autoPlayMode = playerSettings.streamAutoPlayMode
         val smartSettings = SmartStreamSettingsRepository.state.value
-        val smartAutoPlay = !manualSelection && smartSettings.autoPlay
+        val smartAutoPlay = !manualSelection && (smartSettings.autoPlay ||
+            (com.nuvio.app.isIos && StreamAutoPlayPolicy.isEffectivelyEnabled(playerSettings)))
         val smartDevice = if (smartAutoPlay) currentSmartDeviceProfile() else null
         val isAutoPlayEnabled = smartAutoPlay || (
             !manualSelection && autoPlayMode != StreamAutoPlayMode.MANUAL &&
@@ -149,7 +150,7 @@ object StreamsRepository {
 
         // Look up persisted binge group when both settings are enabled
         val persistedBingeGroup = if (
-            playerSettings.streamAutoPlayPreferBingeGroup &&
+            !com.nuvio.app.isIos && playerSettings.streamAutoPlayPreferBingeGroup &&
             playerSettings.streamAutoPlayReuseBingeGroup
         ) {
             parentMetaId?.let { BingeGroupCacheRepository.get(it) }
@@ -532,7 +533,7 @@ object StreamsRepository {
                     else -> timeoutSeconds * 1_000L
                 }
                 launch {
-                    delay(maxWaitMs)
+                    delay(if (com.nuvio.app.isIos) maxWaitMs.coerceAtLeast(3500L) else maxWaitMs)
                     timeoutElapsed = true
                     updateAutoPlayAfterStreamsChanged()
                 }

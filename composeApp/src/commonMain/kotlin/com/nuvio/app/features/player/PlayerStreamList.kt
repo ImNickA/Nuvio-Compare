@@ -41,6 +41,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun PlayerStreamList(
     streamsUiState: StreamsUiState,
+    isEpisode: Boolean,
     onStreamSelected: (StreamItem) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(
@@ -122,50 +123,57 @@ internal fun PlayerStreamList(
             }
             val formatStreamSize = rememberStreamSizeLabelFormat()
             CompositionLocalProvider(LocalStreamSizeLabelFormat provides formatStreamSize) {
-            LazyColumn(
-                state = listState,
-                modifier = modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = contentPadding,
-            ) {
-                sharedStream?.let { shared ->
-                    item(key = "shared_stream") {
-                        StreamCard(
-                            stream = shared.stream,
-                            enabled = true,
-                            appendInstantServiceToDefaultName = false,
-                            showFileSizeBadges = streamBadgeSettings.showFileSizeBadges,
-                            showAddonLogo = streamBadgeSettings.showAddonLogo,
-                            badgePlacement = streamBadgeSettings.badgePlacement,
-                            isCurrent = true,
-                            currentLabel = shared.label,
-                            onClick = { onStreamSelected(shared.stream) },
+                Column(modifier.fillMaxWidth()) {
+                    if (com.nuvio.app.isIos) {
+                        com.nuvio.app.features.streams.ComparedBestButton(
+                            streamsUiState, debridSettings.canResolvePlayableLinks, isEpisode, onStreamSelected,
                         )
                     }
-                }
-                itemsIndexed(
-                    items = streams,
-                    key = { index, _ -> streamKeys[index] },
-                ) { index, stream ->
-                    StreamCard(
-                        stream = stream,
-                        enabled = stream.isSelectableForPlayback(debridSettings.canResolvePlayableLinks),
-                        appendInstantServiceToDefaultName = debridSettings.canResolvePlayableLinks &&
-                            !debridSettings.hasCustomStreamFormatting,
-                        showFileSizeBadges = streamBadgeSettings.showFileSizeBadges,
-                        showAddonLogo = streamBadgeSettings.showAddonLogo,
-                        badgePlacement = streamBadgeSettings.badgePlacement,
-                        isCurrent = index == currentStreamIndex,
-                        currentLabel = currentLabel,
-                        onClick = { onStreamSelected(stream) },
-                    )
-                }
-                if (streamsUiState.isAnyLoading) {
-                    item {
-                        StreamCardSkeleton()
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = contentPadding,
+                    ) {
+                        sharedStream?.let { shared ->
+                            item(key = "shared_stream") {
+                                StreamCard(
+                                    stream = shared.stream,
+                                    enabled = true,
+                                    appendInstantServiceToDefaultName = false,
+                                    showFileSizeBadges = streamBadgeSettings.showFileSizeBadges,
+                                    showAddonLogo = streamBadgeSettings.showAddonLogo,
+                                    badgePlacement = streamBadgeSettings.badgePlacement,
+                                    isCurrent = true,
+                                    currentLabel = shared.label,
+                                    onClick = { onStreamSelected(shared.stream) },
+                                )
+                            }
+                        }
+                        itemsIndexed(
+                            items = streams,
+                            key = { index, _ -> streamKeys[index] },
+                        ) { index, stream ->
+                            StreamCard(
+                                stream = stream,
+                                enabled = stream.isSelectableForPlayback(debridSettings.canResolvePlayableLinks),
+                                appendInstantServiceToDefaultName = debridSettings.canResolvePlayableLinks &&
+                                    !debridSettings.hasCustomStreamFormatting,
+                                showFileSizeBadges = streamBadgeSettings.showFileSizeBadges,
+                                showAddonLogo = streamBadgeSettings.showAddonLogo,
+                                badgePlacement = streamBadgeSettings.badgePlacement,
+                                isCurrent = index == currentStreamIndex,
+                                currentLabel = currentLabel,
+                                onClick = { onStreamSelected(stream) },
+                            )
+                        }
+                        if (streamsUiState.isAnyLoading) {
+                            item {
+                                StreamCardSkeleton()
+                            }
+                        }
                     }
                 }
-            }
             }
         }
     }

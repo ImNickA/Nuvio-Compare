@@ -214,7 +214,7 @@ internal fun TabletStreamsLayout(
                                 .padding(16.dp),
                         ) {
                             val smartSettings by SmartStreamSettingsRepository.state.collectAsStateWithLifecycle()
-                            val smartStreams = if (smartSettings.smartSorting) {
+                            val smartStreams = if (com.nuvio.app.isIos || smartSettings.smartSorting) {
                                 rememberSmartStreams(
                                     listState = rememberStreamSearchResult(uiState, searchQuery, showSearchField).uiState,
                                     allState = uiState,

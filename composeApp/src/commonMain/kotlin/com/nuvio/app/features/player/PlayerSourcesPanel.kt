@@ -89,6 +89,7 @@ fun PlayerSourcesPanel(
             Spacer(Modifier.height(16.dp))
 
             PlayerStreamList(
+                isEpisode = currentEpisode != null,
                 streamsUiState = streamsUiState,
                 onStreamSelected = onStreamSelected,
                 modifier = Modifier.weight(1f),

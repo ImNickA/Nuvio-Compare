@@ -10,7 +10,11 @@ internal object ComparedLinks {
     private var pending = emptyList<StreamItem>()
     private var created = kotlin.time.TimeSource.Monotonic.markNow()
 
+    private var preparedWinner: String? = null
+
     fun prepare(links: List<StreamItem>) {
+        preparedWinner = null
+        tested = emptySet()
         pending = links
         created = kotlin.time.TimeSource.Monotonic.markNow()
     }
@@ -21,8 +25,11 @@ internal object ComparedLinks {
     private var tested = emptySet<String>()
 
     fun includeAlternatives(selected: StreamItem, streams: List<StreamItem>) {
+        installStreamChecks()
+        if (selected.url == preparedWinner && pending.firstOrNull()?.url == selected.url &&
+            created.elapsedNow().inWholeSeconds < 60) return
         val verified = take(selected.url)
-        tested = verified.mapNotNull { it.url }.toSet()
+
         val eligible = streams.filter {
             it.url?.startsWith("https://") == true && it.infoHash == null &&
                 it.serverTarget == null && it.clientResolve == null && it.behaviorHints.clearKeys == null &&
@@ -31,6 +38,12 @@ internal object ComparedLinks {
         val ranked = eligible.sortedByDescending { rank(it.addonId) }
         val diverse = ranked.distinctBy { it.addonId }.sortedBy { it.addonId == selected.addonId }
         prepare((listOf(selected) + verified + diverse + ranked).distinctBy { it.url }.take(12))
+        tested = verified.mapNotNull { it.url }.toSet()
+    }
+
+    fun queueWinner(winner: StreamItem, backups: List<StreamItem>) {
+        prepare(listOf(winner) + backups)
+        preparedWinner = winner.url
     }
 
     fun verifiedUrls(): Set<String> = tested

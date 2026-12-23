@@ -1348,6 +1348,7 @@ private fun PlayerScreenRuntime.RenderPlayerModals() {
             )
         },
         onEpisodeStreamsRequested = { episode ->
+            if (isIos) cancelNextEpisodeAutoPlay()
             PlayerStreamsRepository.loadEpisodeStreams(
                 type = contentType ?: parentMetaType,
                 parentMetaId = parentMetaId,

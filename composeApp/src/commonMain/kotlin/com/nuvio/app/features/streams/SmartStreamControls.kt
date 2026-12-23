@@ -76,6 +76,8 @@ import kotlinx.coroutines.withContext
 
 internal data class SmartStreamsState(
     val result: SmartStreamsResult?,
+    val debridEnabled: Boolean,
+    val isEpisode: Boolean,
     val settings: SmartStreamSettings,
     val device: SmartDeviceProfile,
 )
@@ -112,7 +114,7 @@ internal fun rememberSmartStreams(
         }
     }
     val result = computed?.takeIf { it.first == listState.selectedFilter }?.second
-    return SmartStreamsState(result, settings, device)
+    return SmartStreamsState(result, debridEnabled, isEpisode, settings, device)
 }
 
 private fun updateFilters(transform: (SmartStreamFilters) -> SmartStreamFilters) {
@@ -140,7 +142,9 @@ internal fun SmartStreamControls(
         if (result != null && result.shownCount > 0) {
             StreamTestButton(result, onPlay)
         }
-        if (best != null) {
+        if (com.nuvio.app.isIos && result != null) {
+            ComparedBestButton(result.listState, state.debridEnabled, state.isEpisode, onPlay)
+        } else if (best != null) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
