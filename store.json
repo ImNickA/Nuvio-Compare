@@ -5,9 +5,19 @@
       "name": "Nuvio Compare",
       "bundleIdentifier": "app.nuvio.localcompare",
       "developerName": "Unofficial Nuvio Compare",
-      "iconURL": "https://github.com/ImNickA/Nuvio-Compare/releases/download/build-179/app-icon-1024.png",
+      "iconURL": "https://github.com/ImNickA/Nuvio-Compare/releases/download/build-180/app-icon-1024.png",
       "localizedDescription": "Compare English audio streams and use AirPlay. Use a local profile or sign in with Nuvio.",
       "versions": [
+        {
+          "version": "1.1.0-beta.18",
+          "buildVersion": "180",
+          "date": "2026-12-22T20:45:42Z",
+          "minOSVersion": "16.1",
+          "size": 101288181,
+          "downloadURL": "https://github.com/ImNickA/Nuvio-Compare/releases/download/build-180/Nuvio-Compare-180.ipa",
+          "sha256": "3fd285cbf383e77ef3bbd8ccd8ac735c1d278c79a16aca0da48767a6558817b8",
+          "localizedDescription": "Next episode in the player and shared English stream checks for autoplay and in-player source selection."
+        },
         {
           "version": "1.1.0-beta.17",
           "buildVersion": "179",
@@ -97,6 +107,6 @@
       }
     }
   ],
-  "iconURL": "https://github.com/ImNickA/Nuvio-Compare/releases/download/build-179/app-icon-1024.png",
+  "iconURL": "https://github.com/ImNickA/Nuvio-Compare/releases/download/build-180/app-icon-1024.png",
   "news": []
 }
